@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Copper Cup — AI Advisor Demo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&family=Noto+Kufi+Arabic:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --copper: #B87333;
+    --copper-light: #D4956A;
+    --copper-dark: #8B5E3C;
+    --cream: #FFF8F0;
+    --espresso: #2C1810;
+    --espresso-light: #4A2C20;
+    --warm-bg: #FDF6EE;
+    --card-bg: #FFFFFF;
+    --shadow: 0 4px 24px rgba(44,24,16,0.08);
+    --radius: 16px;
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--warm-bg);
+    color: var(--espresso);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+
+  body.rtl {
+    font-family: 'Noto Kufi Arabic', 'Inter', -apple-system, sans-serif;
+  }
+
+  .app {
+    max-width: 1200px;
+    width: 100%;
+    height: 90vh;
+    max-height: 800px;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    animation: fadeIn 0.5s ease;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    background: var(--espresso);
+    color: var(--cream);
+    padding: 28px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .sidebar-brand {
+    text-align: center;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255,248,240,0.1);
+  }
+
+  .sidebar-brand .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--copper-light);
+    letter-spacing: 0.5px;
+  }
+
+  body.rtl .sidebar-brand .logo {
+    font-family: 'Noto Kufi Arabic', serif;
+  }
+
+  .sidebar-brand .logo span { color: var(--cream); }
+
+  .sidebar-brand .tagline {
+    font-size: 0.75rem;
+    opacity: 0.6;
+    margin-top: 4px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  body.rtl .sidebar-brand .tagline {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .sidebar h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--copper-light);
+    margin-bottom: 8px;
+  }
+
+  body.rtl .sidebar h3 {
+    font-family: 'Noto Kufi Arabic', serif;
+  }
+
+  .scenario-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .scenario-btn {
+    background: rgba(255,248,240,0.06);
+    border: 1px solid rgba(255,248,240,0.1);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--cream);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.8rem;
+    text-align: left;
+    cursor: pointer;
+    transition: var(--transition);
+    line-height: 1.4;
+  }
+
+  body.rtl .scenario-btn {
+    font-family: 'Noto Kufi Arabic', sans-serif;
+    text-align: right;
+  }
+
+  .scenario-btn:hover {
+    background: rgba(255,248,240,0.12);
+    border-color: var(--copper);
+    transform: translateX(4px);
+  }
+
+  body.rtl .scenario-btn:hover {
+    transform: translateX(-4px);
+  }
+
+  .scenario-btn .label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.75rem;
+    color: var(--copper-light);
+    margin-bottom: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  body.rtl .scenario-btn .label {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .scenario-btn.active {
+    background: rgba(184,115,51,0.2);
+    border-color: var(--copper);
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    font-size: 0.7rem;
+    opacity: 0.4;
+    text-align: center;
+    padding-top: 16px;
+  }
+
+  /* ── Language Toggle ── */
+  .lang-toggle {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 10;
+    display: flex;
+    gap: 0;
+    background: rgba(255,248,240,0.08);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid rgba(255,248,240,0.12);
+  }
+
+  body.rtl .lang-toggle {
+    right: auto;
+    left: 12px;
+  }
+
+  .lang-toggle button {
+    padding: 6px 12px;
+    font-size: 0.75rem;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    border: none;
+    background: transparent;
+    color: rgba(255,248,240,0.5);
+    cursor: pointer;
+    transition: var(--transition);
+  }
+
+  body.rtl .lang-toggle button {
+    font-family: 'Noto Kufi Arabic', sans-serif;
+  }
+
+  .lang-toggle button.active {
+    background: var(--copper);
+    color: #fff;
+  }
+
+  .lang-toggle button:hover:not(.active) {
+    color: rgba(255,248,240,0.8);
+  }
+
+  /* ── Main Chat Area ── */
+  .main {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--cream);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .chat-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid rgba(44,24,16,0.06);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card-bg);
+  }
+
+  body.rtl .chat-header {
+    flex-direction: row-reverse;
+  }
+
+  .chat-header .avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--copper), var(--copper-dark));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  .chat-header .info h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  body.rtl .chat-header .info h2 {
+    font-family: 'Noto Kufi Arabic', serif;
+  }
+
+  .chat-header .info p {
+    font-size: 0.75rem;
+    opacity: 0.6;
+  }
+
+  .chat-header .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    margin-left: auto;
+    animation: pulse 2s infinite;
+  }
+
+  body.rtl .chat-header .status-dot {
+    margin-left: 0;
+    margin-right: auto;
+  }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* ── Messages ── */
+  .messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+  }
+
+  body.rtl .messages {
+    direction: rtl;
+  }
+
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: rgba(44,24,16,0.15); border-radius: 4px; }
+
+  .message {
+    display: flex;
+    gap: 10px;
+    max-width: 85%;
+    animation: msgIn 0.4s ease;
+  }
+
+  body.rtl .message {
+    max-width: 90%;
+  }
+
+  @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .message.user {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+  }
+
+  body.rtl .message.user {
+    align-self: flex-start;
+    flex-direction: row;
+  }
+
+  .message .bubble {
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-size: 0.88rem;
+    line-height: 1.6;
+  }
+
+  body.rtl .message .bubble {
+    font-family: 'Noto Kufi Arabic', sans-serif;
+    font-size: 0.82rem;
+    line-height: 1.7;
+  }
+
+  .message.user .bubble {
+    background: var(--copper);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  body.rtl .message.user .bubble {
+    border-bottom-right-radius: 14px;
+    border-bottom-left-radius: 4px;
+  }
+
+  .message.assistant .bubble {
+    background: var(--card-bg);
+    color: var(--espresso);
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 4px rgba(44,24,16,0.06);
+  }
+
+  body.rtl .message.assistant .bubble {
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 4px;
+    text-align: right;
+  }
+
+  .message.assistant .bubble .role-tag {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  body.rtl .message.assistant .bubble .role-tag {
+    text-transform: none;
+    letter-spacing: 0;
+    text-align: right;
+  }
+
+  .message.assistant .bubble .role-tag.founder { color: var(--copper); }
+  .message.assistant .bubble .role-tag.strategist { color: #7c3aed; }
+
+  .message .avatar-sm {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--copper), var(--copper-dark));
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+  }
+
+  .message.user .avatar-sm {
+    background: var(--espresso-light);
+  }
+
+  .typing-indicator {
+    display: flex;
+    gap: 4px;
+    padding: 4px 0;
+  }
+
+  body.rtl .typing-indicator {
+    justify-content: flex-end;
+  }
+
+  .typing-indicator span {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--copper);
+    opacity: 0.4;
+    animation: typing 1.4s infinite;
+  }
+
+  .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typing { 0%, 100% { opacity: 0.4; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
+
+  /* ── Input ── */
+  .chat-input {
+    padding: 16px 24px;
+    border-top: 1px solid rgba(44,24,16,0.06);
+    background: var(--card-bg);
+    display: flex;
+    gap: 10px;
+  }
+
+  body.rtl .chat-input {
+    flex-direction: row-reverse;
+  }
+
+  .chat-input input {
+    flex: 1;
+    padding: 12px 16px;
+    border: 1px solid rgba(44,24,16,0.12);
+    border-radius: 12px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.88rem;
+    background: var(--cream);
+    color: var(--espresso);
+    outline: none;
+    transition: var(--transition);
+  }
+
+  body.rtl .chat-input input {
+    font-family: 'Noto Kufi Arabic', sans-serif;
+    text-align: right;
+    direction: rtl;
+  }
+
+  .chat-input input:focus {
+    border-color: var(--copper);
+    box-shadow: 0 0 0 3px rgba(184,115,51,0.12);
+  }
+
+  .chat-input input::placeholder { color: rgba(44,24,16,0.3); }
+
+  .chat-input button {
+    padding: 12px 20px;
+    background: var(--copper);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+  }
+
+  body.rtl .chat-input button {
+    font-family: 'Noto Kufi Arabic', sans-serif;
+  }
+
+  .chat-input button:hover {
+    background: var(--copper-dark);
+    transform: translateY(-1px);
+  }
+
+  .chat-input button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ── Welcome Screen ── */
+  .welcome {
+    text-align: center;
+    padding: 40px 20px;
+    animation: fadeIn 0.6s ease;
+  }
+
+  .welcome .icon { font-size: 3rem; margin-bottom: 12px; }
+  .welcome h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--espresso);
+    margin-bottom: 8px;
+  }
+
+  body.rtl .welcome h2 {
+    font-family: 'Noto Kufi Arabic', serif;
+  }
+
+  body.rtl .welcome p {
+    font-family: 'Noto Kufi Arabic', sans-serif;
+  }
+
+  .welcome p {
+    font-size: 0.9rem;
+    opacity: 0.6;
+    max-width: 380px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+  .welcome .hint {
+    margin-top: 24px;
+    font-size: 0.8rem;
+    opacity: 0.4;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .app { grid-template-columns: 1fr; height: 95vh; max-height: none; }
+    .sidebar { display: none; }
+    .message { max-width: 92%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo" id="brandLogo">Copper <span>Cup</span></div>
+      <div class="tagline" id="brandTagline">Specialty Coffee · Açai · Sweets</div>
+    </div>
+
+    <div style="position:relative;">
+      <h3 id="scenarioTitle">☕ Try a Scenario</h3>
+      <div class="lang-toggle">
+        <button class="active" data-lang="en" id="langEn">EN</button>
+        <button data-lang="ar" id="langAr">العربية</button>
+      </div>
+    </div>
+
+    <div class="scenario-list">
+      <button class="scenario-btn" data-scenario="0">
+        <span class="label" data-en="✉️ Thank-You Message" data-ar="✉️ رسالة شكر">✉️ Thank-You Message</span>
+        <span class="scenario-text" data-en='"Write a thank-you for a customer who ordered a V60 and chocolate cake"' data-ar='"اكتب رسالة شكر لعميل طلب V60 وكيك شوكولاتة"'>"Write a thank-you for a customer who ordered a V60 and chocolate cake"</span>
+      </button>
+      <button class="scenario-btn" data-scenario="1">
+        <span class="label" data-en="🍇 Açai Upsell" data-ar="🍇 بيع إضافي لأكاي">🍇 Açai Upsell</span>
+        <span class="scenario-text" data-en='"I want to upsell a customer who just ordered an açaí bowl"' data-ar='"أريد زيادة مبيعات لعميل طلب وعاء أكاي"'>"I want to upsell a customer who just ordered an açaí bowl"</span>
+      </button>
+      <button class="scenario-btn" data-scenario="2">
+        <span class="label" data-en="📊 Afternoon Slump Strategy" data-ar="📊 استراتيجية فترة الظهيرة">📊 Afternoon Slump Strategy</span>
+        <span class="scenario-text" data-en='"How do I drive traffic between 2-4 PM?"' data-ar='"كيف أجذب الزبائن بين ٢-٤ مساءً؟"'>"How do I drive traffic between 2-4 PM?"</span>
+      </button>
+      <button class="scenario-btn" data-scenario="3">
+        <span class="label" data-en="💰 Subscription Pitch" data-ar="💰 خطة الاشتراك">💰 Subscription Pitch</span>
+        <span class="scenario-text" data-en='"Pitch me the açai subscription model"' data-ar='"قدم لي نموذج اشتراك الأكاي"'>"Pitch me the açai subscription model"</span>
+      </button>
+      <button class="scenario-btn" data-scenario="4">
+        <span class="label" data-en="💡 Signature Item Idea" data-ar="💡 فكرة منتج مميز">💡 Signature Item Idea</span>
+        <span class="scenario-text" data-en='"Give me a signature item that ties coffee + açai together"' data-ar='"قدم لي فكرة منتج مميز يجمع القهوة والأكاي"'>"Give me a signature item that ties coffee + açai together"</span>
+      </button>
+    </div>
+
+    <div class="sidebar-footer" id="sidebarFooter">Click a scenario or type your own question</div>
+  </aside>
+
+  <!-- ── Main Chat ── -->
+  <div class="main">
+    <div class="chat-header">
+      <div class="avatar">☕</div>
+      <div class="info">
+        <h2 id="chatTitle">Copper Cup Advisor</h2>
+        <p id="chatStatus">Founder Mode · Online</p>
+      </div>
+      <div class="status-dot"></div>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <div class="icon">☕</div>
+        <h2 id="welcomeTitle">Welcome to Copper Cup</h2>
+        <p id="welcomeDesc">
+          I'm the Founder. Ask me about customer thank-yous, menu strategy, operations,
+          or anything else to help grow the shop.
+        </p>
+        <p class="hint" id="welcomeHint">← Try a scenario from the sidebar, or type a question below</p>
+      </div>
+    </div>
+
+    <div class="chat-input">
+      <input type="text" id="input" placeholder="Ask me anything about Copper Cup..." autofocus>
+      <button id="sendBtn">Send</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── Language State ──
+  let currentLang = 'en';
+  const arInputs = [
+    'شكر', 'عميل', 'طلب', 'رسالة', 'اكتب', 'أكاي', 'acai', 'عصير',
+    'قهوة', 'coffee', 'كيك', 'v60', 'بعد الظهر', 'استراتيجية',
+    'اشتراك', 'subscription', 'menu', 'قائمة', 'سعر', 'price', 'ربح',
+    'تسويق', 'social', 'منتج', 'signature', 'مرحبا', 'hello', 'السلام',
+    'كيف', 'ماذا', 'تقديم', 'مساعدة', 'افكار', 'فكرة'
+  ];
+
+  // ── Translations ──
+  const t = {
+    sidebar: {
+      brandTagline: { en: 'Specialty Coffee · Açai · Sweets', ar: 'قهوة متخصصة · أكاي · حلويات' },
+      scenarioTitle: { en: '☕ Try a Scenario', ar: '☕ جرب سيناريو' },
+      footer: { en: 'Click a scenario or type your own question', ar: 'اختر سيناريو أو اكتب سؤالك' }
+    },
+    chat: {
+      title: { en: 'Copper Cup Advisor', ar: 'مستشار كوبر كاب' },
+      status: { en: 'Founder Mode · Online', ar: 'وضع المؤسس · متصل' },
+      inputPlaceholder: { en: 'Ask me anything about Copper Cup...', ar: 'اسألني أي شيء عن كوبر كاب...' },
+      sendBtn: { en: 'Send', ar: 'إرسال' }
+    },
+    welcome: {
+      title: { en: 'Welcome to Copper Cup', ar: 'مرحباً بك في كوبر كاب' },
+      desc: { en: "I'm the Founder. Ask me about customer thank-yous, menu strategy, operations, or anything else to help grow the shop.", ar: 'أنا المؤسس. اسألني عن رسائل الشكر للعملاء، استراتيجية القائمة، العمليات، أو أي شيء يساعد في تطوير المحل.' },
+      hint: { en: '← Try a scenario from the sidebar, or type a question below', ar: '→ جرب سيناريو من الشريط الجانبي، أو اكتب سؤالك أدناه' }
+    }
+  };
+
+  // ── Arabic Responses ──
+  const ar = {
+    founder: {
+      thankYou: (name, items) => {
+        return `مرحباً ${name}،\n\nشكراً جزيلاً لاختيارك كوبر كاب — واختيار رائع مع ${items}! هذا من أفضل خياراتي المفضلة في القائمة.\n\nنصيحة سريعة: مشروب V60 يُحضّر طازجاً عند الطلب، لذا النكهات تكون نضرة ونقية. اتركه يبرد لمدة دقيقة قبل أول رشفة — عندها تبدأ النكهات بالانفتاح بشكل رائع. والكيك؟ يُخبز يومياً في الصباح، لذا تحصل عليه في أفضل حال.\n\nإذا كان هناك أي شيء يمكننا تحسينه — أو إذا أردت فقط إلقاء التحية — لا تتردد في التواصل. نحب سماع آراء عملائنا.\n\nنتمنى رؤيتك قريباً في كوبر كاب!\n\nمع التحية،\nمؤسس كوبر كاب`;
+      },
+      açaíThankYou: (name) => {
+        return `مرحباً ${name}،\n\nشكراً جزيلاً لزيارتك كوبر كاب — واختيار رائع مع الأكاي! إنه من أكثر مشروباتنا المنعشة، وأنا سعيد حقاً لأنك جربته.\n\nنصيحة سريعة: حركه جيداً قبل البدء — نضع الجرانولا والعسل بين طبقات الأكاي، لذا خلطها معاً يعطي كل ملعقة توازناً مثالياً. نحضر كل وعاء طازجاً عند الطلب.\n\nإذا كان لديك أي ملاحظات — أو تريد كمية أكبر من الإضافات في المرة القادمة — فقط أخبرني.\n\nنتمنى رؤيتك قريباً!\n\nمع التحية،\nمؤسس كوبر كاب`;
+      },
+      v60Tip: `**V60 pour-over — دليل المؤسس**
+
+مشروب V60 من المفضلات لدي لأنه يبرز نكهات الحبة الأصلية أفضل من أي طريقة أخرى.
+
+**نصيحة للعميل:** اتركه يرتاح لمدة 45-60 ثانية بعد التحضير. القهوة تستمر في إطلاق الغازات، والنكهات تتفتح بشكل كبير. أول رشفة عند 30 ثانية مقابل 60 ثانية تجربة مختلفة تماماً.
+
+**خلف الكواليس:** نستخدم طحن متوسط، ماء بدرجة 93°C، ونسبة قهوة إلى ماء 1:16. يستغرق التحضير حوالي 2:30 دقيقة — يستحق كل ثانية.`
+    },
+    strategist: {
+      açaíUpsell: `**٣ طرق لزيادة مبيعات الأكاي**
+
+**١. باقة "أكمل التجربة"**
+"هل ترغب في إضافة كولد برو بسعر ٣ دولارات فقط؟ المرارة الخفيفة تقطع حلاوة الأكاي — إنه المزيج المثالي."
+
+**٢. ترقية الإضافات**
+"إضافاتنا الممتازة اليوم هي حبوب اللقاح وفاكهة التنين — تضيف ٢.٥٠ دولار لوعائك وتجعله أجمل شيء على القائمة."
+
+**٣. النهاية الحلوة**
+"أنهِ بقطعة كوكيز شوكولاتة دافئة من الفرن — بسعر ٢ دولار فقط مع وعائك اليوم."
+
+**النتيجة المتوقعة:** زيادة +٤–٦ دولار لكل فاتورة، نسبة تحويل ٤٠٪ عند التقديم بثقة.`,
+      afternoonSlump: `**"ساعة التخمير البطيء" — كوبر كاب من ٢-٤ مساءً**
+
+**المشكلة:** وقت ميت. لا زبائن الصباح ولا زحمة بعد العمل.
+
+**الاستراتيجية — ٣ محاور:**
+
+**١. خصم "التخمير البطيء"**
+من ٢-٤ مساءً، أي مشروب pour-over (V60, Chemex) عليه خصم ٢ دولار. التحضير أبطأ (ومن هنا الاسم)، والفراغ يمنح الباريستا وقتاً لتحضير أكواب جميلة. الزبون يشعر بأنه حصل على صفقة، وأنت تبيع قهوة بربحية عالية.
+
+**٢. باقة قهوة + حلى بسعر ٨ دولار**
+اختر قهوة واحدة + قطعة حلى بسعر مخفض. مثال: كورتادو + كوكيز شوكولاتة بسعر ٨ دولار (سعر التجزئة ١٠ دولار). متاح فقط من ٢-٤. يخلق إحساساً بالعجلة.
+
+**٣. خطاف "الساعة الذهبية" للسوشيال ميديا**
+قدم زهرة صالحة للأكل أو رشة ذهب على أي لاتيه أو وعاء أكاي يُطلب بين ٢-٤ مساءً. التكلفة ٠.٢٠ دولار، لكن الزبائن سيلتقطون الصور ويشاركونها. تسويق مجاني.`,
+      subscriptionPitch: `**اشتراك الأكاي — عرض تقديمي للمالك**
+
+**الفكرة الأساسية:** تحويل مشتري الـ ١٤ دولار لمرة واحدة إلى زبائن ملتزمين بـ ٤٤ دولار شهرياً.
+
+**٣ مستويات:**
+| المستوى | السعر | الوجبات | سعر الوجبة |
+|---------|-------|---------|------------|
+| الخطة الأسبوعية | ٤٤/شهر | ٤ | ١١ دولار |
+| المنتظم | ٨٠/شهر | ٨ | ١٠ دولار |
+| مدمن الأكاي | ١٤٠/شهر | ١٦ | ٨.٧٥ دولار |
+
+**لماذا ينجح:**
+• وعاء الاشتراك يستخدم ٦ مكونات فقط — نفس هامش الربح، عمل أقل
+• الزبون يزور ٤ مرات/شهر بدلاً من ١.٢ — ويشتري قهوة كل مرة
+• النقدية المقدمة (٣٥٠٠ دولار من ٥٠ مشترك) تمول معدات أو تسويق
+
+**الذهب المخفي:** المشترك يساوي ٥.٦ أضعاف الزبون العادي على ٦ أشهر.`,
+      signatureItem: `**طبق كوبر كاب المميز**
+
+لوح خشبي دافئ (٨×٥ بوصة) بلمسة نحاسية. وعاء الأكاي يوضع عليه بجانب فنجان نحاسي صغير يحتوي على إسبريسو أحادي المصدر.
+
+**لماذا هو عبقري:**
+• **إنستغرام فوري:** النحاس + الخشب + الأكاي الملون + فنجان الإسبريسو = صورة تلقائية
+• **إشارة التزاوج:** يخبر الزبون "أكاي + قهوة هو الخيار الصحيح" بدون كلمة
+• **القيمة المتصورة:** وعاء على لوح مع فنجان جانبي يُشعر وكأنه بـ ١٨ دولار — فجأة ١٤ دولار تبدو صفقة
+
+**التكلفة:** اللوح ~٣ دولار (قابل لإعادة الاستخدام)، الإسبريسو ~٠.٤٠ دولار. التكلفة الفعلية ~٠.١٥ دولار بعد الاستهلاك.
+
+**العائد:** تحويل أعلى، متوسط فاتورة أعلى، تسويق مجاني عبر وسائل التواصل.`
+    },
+    general: {
+      menuStrategy: `**نظرة استراتيجية سريعة**
+
+للقائمة والتسعير في كوبر كاب، إليك الإطار الذي أستخدمه:
+
+**١. التسعير الإرسائي:** ضع وعاء سيجنتشر بـ ١٩ دولار بجانب وعاء كوبر كاب بـ ١٤ دولار. فجأة ١٤ دولار تبدو معقولة.
+
+**٢. التجميع:** "قهوة + حلى" بسعر ٧ دولار (مقابل ٩ دولار منفصلة) يزيد متوسط الفاتورة بـ ٤ دولار ويحرك المزيد من المعجنات.
+
+**٣. أهداف التكلفة:** استهدف ٢٥-٣٠٪ تكلفة على القهوة، ٣٠-٣٥٪ على الأكاي، ٢٠-٢٥٪ على المخبوزات.
+
+هل تريد التعمق في أي من هذه؟`,
+      greeting: `مرحباً بك في كوبر كاب! ☕\n\nأنا المؤسس، وأنا هنا لمساعدتك في تطوير مقهاك — سواء كانت صياغة رسالة شكر مثالية للعميل، تحسين تسعير القائمة، أو ابتكار المنتج المميز التالي.\n\nماذا تريد أن تسأل؟`,
+      help: `إليك ما يمكنني مساعدتك به:\n\n**✉️ وضع المؤسس**\n• كتابة رسائل شكر دافئة ومخصصة لأي طلب عميل\n• اقتراح نصائح التقديم والتوصيات الداخلية\n\n**📊 وضع الاستراتيجية**\n• هندسة القائمة واستراتيجية التسعير\n• تحسين العمليات والإنتاجية\n• نماذج اشتراك الأكاي\n• أفكار التسويق عبر وسائل التواصل\n• مفاهيم المنتجات المميزة\n\nفقط أخبرني بما تحتاجه!`,
+      fallback: `أود مساعدتك في ذلك! هل يمكنك إعطائي المزيد من التفاصيل؟
+
+مثلاً:
+• "اكتب رسالة شكر لعميل اسمه ليلى طلبت ماتشا لاتيه وكرواسون"
+• "كيف أجذب المزيد من الزبائن في فترة بعد الظهر؟"
+• "قدم لي استراتيجية تسعير لوعاء الأكاي"
+
+أعمل بشكل أفضل مع سيناريوهات محددة. ما التحدي الذي تواجهه؟`
+    }
+  };
+
+  // ── Knowledge Base (English) ──
+  const en = {
+    founder: {
+      thankYou: (name, items) => {
+        return `Hi ${name},\n\nThank you so much for choosing Copper Cup — and what a fantastic choice with the ${items}! That's one of my personal favorite pairings on the menu.\n\nJust a quick tip: your V60 is brewed fresh to order, so the flavors are bright and clean. Let it cool for about a minute before your first sip — that's when the tasting notes really open up. And the chocolate cake? It's baked in-house every morning, so you're getting it at its best.\n\nIf there's anything we could have done better — or if you just want to say hi — don't hesitate to reach out. We love hearing from our customers.\n\nHope to see you again soon at the Copper Cup!\n\nWarmly,\nFounder of Copper Cup`;
+      },
+      açaíThankYou: (name) => {
+        return `Hi ${name},\n\nThank you so much for stopping by Copper Cup — and great pick with the açaí! It's one of our most refreshing treats, and I'm so glad you gave it a try.\n\nQuick tip: give it a good stir before diving in — we layer the granola and honey between the açaí blend, so mixing it all together makes every spoonful perfectly balanced. We make each bowl fresh to order, so you're getting it at its peak.\n\nIf you have any thoughts on it — or want us to go heavier on the toppings next time — just let me know.\n\nHope to see you again soon!\n\nWarmly,\nFounder of Copper Cup`;
+      },
+      v60Tip: `**The V60 Pour-Over — A Founder's Guide**
+
+The V60 is one of my favorite manual brews because it highlights the bean's origin notes better than any other method.
+
+**Tip for the customer:** Let it rest for 45–60 seconds after brewing. The coffee continues to degas, and the flavors open up dramatically. The first sip at 30 seconds vs. 60 seconds is a completely different experience.
+
+**Behind the scenes:** We use a medium grind, water at 93°C, and a 1:16 coffee-to-water ratio. It takes about 2:30 to brew — worth every second.`
+    },
+    strategist: {
+      açaíUpsell: `**3 Ways to Upsell an Açaí Customer**
+
+**1. The "Complete the Experience" Bundle**
+"Would you like to add a cold brew for just $3 more? The slight bitterness cuts through the sweetness of the açaí — it's the perfect pairing."
+
+**2. The Topping Upgrade**
+"Our premium toppings today are bee pollen and dragon fruit — adds $2.50 to your bowl but makes it the most Instagrammable thing on the menu."
+
+**3. The Sweet Finish**
+"Finish with a chocolate chip cookie warm from the oven — just $2 more with your bowl today."
+
+**Expected lift:** +$4–$6 per ticket, 40% conversion rate when offered with confidence.`,
+      afternoonSlump: `**The Copper Cup "Slow Brew Hour" — 2–4 PM**
+
+**The Problem:** Dead zone. No breakfast crowd, no post-work rush.
+
+**The Strategy — 3-Pronged:**
+
+**1. The "Slow Brew" Discount**
+From 2–4 PM, any pour-over (V60, Chemex) is $2 off. It's slower to make (hence the name), and the lull gives your barista time to craft beautiful single-origin cups. Customers feel like they're getting a deal; you're selling high-margin coffee in a dead slot.
+
+**2. Sweet + Coffee Pairing for $8**
+Pick one coffee + one sweet and bundle them at a slight discount. Example: Cortado + a chocolate chip cookie for $8 (retail $10 separately). Limited to 2–4 PM. Creates urgency.
+
+**3. The "Golden Hour" Instagram Hook**
+Offer a free edible flower or dusting of gold leaf on any latte or açaí bowl ordered between 2–4 PM. It's a $0.20 cost, but customers will photograph it and tag Copper Cup. Free social media marketing.`,
+      subscriptionPitch: `**The Açai Subscription — Pitch to the Owner**
+
+**The Core Idea:** Convert one-time $14 buyers into $44/month committed customers.
+
+**3 Tiers:**
+| Tier | Price | Bowls | Per Bowl |
+|------|-------|-------|----------|
+| Weekly Fix | $44/mo | 4 | $11 |
+| The Regular | $80/mo | 8 | $10 |
+| Açai Addict | $140/mo | 16 | $8.75 |
+
+**Why it works:**
+• Subscription bowl uses a streamlined 6-ingredient set — same margin %, less labor
+• Customer visits 4×/month instead of 1.2× — and buys coffee every time
+• Upfront cash ($3,500 from 50 subs) funds equipment or marketing
+
+**The Hidden Gold:** A subscriber is worth 5.6× more than a non-subscriber over 6 months.`,
+      signatureItem: `**The Copper Cup Bowl Block**
+
+A warm-toned wooden serving board (8"×5") with a copper accent. The açaí bowl sits on it alongside a tiny copper cup with a single-origin espresso shot.
+
+**Why it's genius:**
+• **Instant Instagram:** Copper + wood + colorful açaí + tiny espresso cup = automatic photo
+• **Pairing signal:** Tells customers "açai + coffee is the move" without a word
+• **Perceived value:** A bowl on a board with a side cup *feels* like $18 — $14 suddenly feels like a deal
+
+**Cost:** Board ~$3 wholesale (reusable), espresso shot ~$0.40. Effective cost per serve ~$0.15 after amortization.
+
+**Return:** Higher conversion, higher average ticket, free social media marketing.`
+    },
+    general: {
+      menuStrategy: `**Quick Strategy Lens on That Question**
+
+For menu & pricing at Copper Cup, here's the framework I'd use:
+
+**1. Anchor pricing:** Place your $19 Signature Bowl next to the $14 Copper Cup Bowl. The $14 suddenly looks reasonable.
+
+**2. Bundling:** "Coffee + Sweet" for $7 (vs. $9 separately) increases average ticket by $4 and moves more pastries.
+
+**3. COGS targets:** Aim for 25-30% COGS on coffee (high margin), 30-35% on açaí bowls (premium ingredients), and 20-25% on bakery (highest margin, best for bundling).
+
+Want me to go deeper on any of these?`,
+      greeting: `Hey there! Welcome to Copper Cup. ☕
+
+I'm the Founder, and I'm here to help you grow your café — whether that's crafting the perfect customer thank-you message, optimizing your menu pricing, or brainstorming the next signature item that'll have people lining up.
+
+What's on your mind?`,
+      help: `Here's what I can help you with:
+
+**✉️ Founder Mode**
+• Write warm, personalized thank-you messages for any customer order
+• Suggest pairing tips and insider recommendations
+
+**📊 Strategy Mode**
+• Menu engineering & pricing strategy
+• Operations & throughput optimization
+• Açai subscription models
+• Social media & visual marketing ideas
+• Signature item concepts
+
+Just tell me what you need — or try a scenario from the sidebar!`,
+      fallback: `I'd love to help with that! Could you give me a bit more detail?
+
+For example:
+• *"Write a thank-you for a customer named Layla who ordered a matcha latte and a brownie"*
+• *"How do I get more customers in the afternoon?"*
+• *"Give me a pricing strategy for the açaí bowls"*
+
+I work best with specific scenarios. What's the challenge you're tackling?`
+    }
+  };
+
+  // ── Detect language based on input ──
+  function isArabicInput(text) {
+    const arabicRegex = /[\u0600-\u06FF]/;
+    return arabicRegex.test(text);
+  }
+
+  function getResponse(input, lang) {
+    const lower = input.toLowerCase();
+    const isAr = lang === 'ar';
+
+    // Founder mode: thank-you messages
+    if (isAr ? (lower.includes('شكر') || lower.includes('رسالة') || lower.includes('اكتب') || (lower.includes('عميل') && lower.includes('طلب'))) : (lower.includes('thank you') || lower.includes('thank-you') || (lower.includes('write') && (lower.includes('message') || lower.includes('email') || lower.includes('response'))) || (lower.includes('customer') && (lower.includes('ordered') || lower.includes('bought'))))) {
+      const nameMatch = input.match(/named?\s+(\S+)/i) || input.match(/customer\s+(\S+)/i) || input.match(/for\s+(\S+)/i) || input.match(/اسمه\s+(\S+)/i) || input.match(/اسم\s+(\S+)/i) || input.match(/لـ\s+(\S+)/i) || input.match(/للعميل\s+(\S+)/i);
+      const name = nameMatch ? nameMatch[1] : (isAr ? 'حمد' : 'Sara');
+      const items = (() => {
+        if (isAr) {
+          // Clean Arabic: remove patterns like "لعميل اسمه X" "لعميل X" "اسمه X" "لـ X"
+          let cleaned = input.replace(/اكتب\s+رسالة\s+شكر\s+/i, '')
+                             .replace(/لعميل\s+اسمه\s+\S+\s*/i, '')
+                             .replace(/لعميل\s+\S+\s*/i, '')
+                             .replace(/للعميل\s+\S+\s*/i, '')
+                             .replace(/اسمه\s+\S+\s*/i, '')
+                             .replace(/لـ\s+\S+\s*/i, '')
+                             .replace(/اسم\s+\S+\s*/i, '')
+                             .replace(/عميل\s+\S+\s*/i, '')
+                             .replace(/^طلبت?\s+/i, '')
+                             .trim();
+          return cleaned || 'V60 وكيك شوكولاتة';
+        } else {
+          return input.replace(/.*ordered?\s+(?:a\s+)?/i, '').replace(/named?\s+\S+/i, '').replace(/customer\s+\S+/i, '').replace(/for\s+\S+/i, '').trim() || 'a V60 and chocolate cake';
+        }
+      })();
+      return { role: 'founder', content: isAr ? ar.founder.thankYou(name, items) : en.founder.thankYou(name, items) };
+    }
+
+    // Açai related
+    if (isAr ? (lower.includes('أكاي') || lower.includes('acai') || lower.includes('بيع')) : (lower.includes('açai') || lower.includes('acai') || lower.includes('upsell') || lower.includes('up-sell'))) {
+      if (isAr ? (lower.includes('شكر') || lower.includes('رسالة') || lower.includes('اكتب')) : (lower.includes('thank') || lower.includes('message') || lower.includes('write'))) {
+        const nameMatch = input.match(/named?\s+(\S+)/i) || input.match(/for\s+(\S+)/i) || input.match(/اسمه\s+(\S+)/i) || input.match(/لـ\s+(\S+)/i);
+        const name = nameMatch ? nameMatch[1] : 'خالد';
+        return { role: 'founder', content: isAr ? ar.founder.açaíThankYou(name) : en.founder.açaíThankYou(name) };
+      }
+      return { role: 'strategist', content: isAr ? ar.strategist.açaíUpsell : en.strategist.açaíUpsell };
+    }
+
+    // Afternoon slump
+    if (isAr ? (lower.includes('ظهر') || lower.includes('٢-٤') || lower.includes('2-4') || lower.includes('زحمة') || lower.includes('وقت ميت')) : (lower.includes('afternoon') || lower.includes('2-4') || lower.includes('slump') || lower.includes('dead') || lower.includes('traffic'))) {
+      return { role: 'strategist', content: isAr ? ar.strategist.afternoonSlump : en.strategist.afternoonSlump };
+    }
+
+    // Subscription
+    if (isAr ? (lower.includes('اشتراك') || lower.includes('subscription') || lower.includes('خطة') || lower.includes('عضوية')) : (lower.includes('subscription') || lower.includes('subscribe') || lower.includes('pitch') || lower.includes('membership'))) {
+      return { role: 'strategist', content: isAr ? ar.strategist.subscriptionPitch : en.strategist.subscriptionPitch };
+    }
+
+    // Signature item
+    if (isAr ? (lower.includes('منتج مميز') || lower.includes('signature') || lower.includes('فكرة') || lower.includes('مميز')) : (lower.includes('signature') || lower.includes('unique') || lower.includes('wow') || (lower.includes('tie') && (lower.includes('coffee') || lower.includes('açai'))))) {
+      return { role: 'strategist', content: isAr ? ar.strategist.signatureItem : en.strategist.signatureItem };
+    }
+
+    // V60 / pour over
+    if (isAr ? (lower.includes('v60') || lower.includes('pourover') || lower.includes('pour')) : (lower.includes('v60') || lower.includes('pour over') || lower.includes('pourover') || lower.includes('manual brew'))) {
+      return { role: 'founder', content: isAr ? ar.founder.v60Tip : en.founder.v60Tip };
+    }
+
+    // Menu / pricing / strategy general
+    if (isAr ? (lower.includes('قائمة') || lower.includes('سعر') || lower.includes('menu') || lower.includes('ربح') || lower.includes('استراتيجية') || lower.includes('تكلفة')) : (lower.includes('menu') || lower.includes('price') || lower.includes('strategy') || lower.includes('profit') || lower.includes('margin') || lower.includes('cogs') || lower.includes('revenue'))) {
+      return { role: 'strategist', content: isAr ? ar.general.menuStrategy : en.general.menuStrategy };
+    }
+
+    // Greeting
+    if (isAr ? (lower.includes('مرحبا') || lower.includes('السلام') || lower.includes('مساء') || lower.includes('صباح')) : (lower.includes('hello') || lower.includes('hi ') || lower.includes('hey') || lower.includes('good morning') || lower.includes('good afternoon'))) {
+      return { role: 'founder', content: isAr ? ar.general.greeting : en.general.greeting };
+    }
+
+    // Help
+    if (isAr ? (lower.includes('مساعدة') || lower.includes('ماذا يمكنك') || lower.includes('ماذا تفعل') || lower.includes('كيف')) : (lower.includes('what can you do') || lower.includes('help') || lower.includes('capabilities') || lower.includes('how do you work'))) {
+      return { role: 'founder', content: isAr ? ar.general.help : en.general.help };
+    }
+
+    // Fallback
+    return { role: 'founder', content: isAr ? ar.general.fallback : en.general.fallback };
+  }
+
+  // ── UI Logic ──
+  const messagesEl = document.getElementById('messages');
+  const inputEl = document.getElementById('input');
+  const sendBtn = document.getElementById('sendBtn');
+  const welcomeEl = document.getElementById('welcome');
+
+  let isTyping = false;
+
+  function addMessage(role, content, subrole) {
+    if (welcomeEl) welcomeEl.remove();
+
+    const div = document.createElement('div');
+    div.className = `message ${role}`;
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar-sm';
+    avatar.textContent = role === 'user' ? '👤' : '☕';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+
+    if (role === 'assistant' && subrole) {
+      const tag = document.createElement('div');
+      tag.className = `role-tag ${subrole}`;
+      tag.textContent = subrole === 'founder'
+        ? (currentLang === 'ar' ? '☕ وضع المؤسس' : '☕ Founder Mode')
+        : (currentLang === 'ar' ? '📊 وضع الاستراتيجية' : '📊 Strategy Mode');
+      bubble.appendChild(tag);
+    }
+
+    const text = document.createElement('div');
+    text.style.whiteSpace = 'pre-line';
+    text.textContent = content;
+    bubble.appendChild(text);
+
+    div.appendChild(avatar);
+    div.appendChild(bubble);
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function showTyping() {
+    const div = document.createElement('div');
+    div.className = 'message assistant';
+    div.id = 'typing-indicator';
+    div.innerHTML = `
+      <div class="avatar-sm">☕</div>
+      <div class="bubble">
+        <div class="typing-indicator">
+          <span></span><span></span><span></span>
+        </div>
+      </div>`;
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    isTyping = true;
+  }
+
+  function removeTyping() {
+    const el = document.getElementById('typing-indicator');
+    if (el) el.remove();
+    isTyping = false;
+  }
+
+  function handleSend() {
+    const text = inputEl.value.trim();
+    if (!text || isTyping) return;
+
+    inputEl.value = '';
+    addMessage('user', text);
+    showTyping();
+
+    setTimeout(() => {
+      removeTyping();
+      const result = getResponse(text, currentLang);
+      addMessage('assistant', result.content, result.role);
+    }, 600 + Math.random() * 400);
+  }
+
+  // ── Language Toggle ──
+  function setLanguage(lang) {
+    currentLang = lang;
+    document.body.classList.toggle('rtl', lang === 'ar');
+
+    // Toggle buttons
+    document.getElementById('langEn').classList.toggle('active', lang === 'en');
+    document.getElementById('langAr').classList.toggle('active', lang === 'ar');
+
+    // Sidebar
+    document.getElementById('brandTagline').textContent = t.sidebar.brandTagline[lang];
+    document.getElementById('scenarioTitle').textContent = t.sidebar.scenarioTitle[lang];
+    document.getElementById('sidebarFooter').textContent = t.sidebar.footer[lang];
+
+    // Chat
+    document.getElementById('chatTitle').textContent = t.chat.title[lang];
+    document.getElementById('chatStatus').textContent = t.chat.status[lang];
+    inputEl.placeholder = t.chat.inputPlaceholder[lang];
+    document.getElementById('sendBtn').textContent = t.chat.sendBtn[lang];
+
+    // Welcome (may not exist if already dismissed)
+    const welTitle = document.getElementById('welcomeTitle');
+    const welDesc = document.getElementById('welcomeDesc');
+    const welHint = document.getElementById('welcomeHint');
+    if (welTitle) welTitle.textContent = t.welcome.title[lang];
+    if (welDesc) welDesc.textContent = t.welcome.desc[lang];
+    if (welHint) welHint.textContent = t.welcome.hint[lang];
+
+    // Scenario buttons
+    document.querySelectorAll('.scenario-btn').forEach(btn => {
+      const label = btn.querySelector('.label');
+      const text = btn.querySelector('.scenario-text');
+      if (label) label.textContent = label.dataset[lang];
+      if (text) text.textContent = text.dataset[lang];
+    });
+
+    // Input direction
+    inputEl.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  }
+
+  document.getElementById('langEn').addEventListener('click', () => setLanguage('en'));
+  document.getElementById('langAr').addEventListener('click', () => setLanguage('ar'));
+
+  // ── Scenario Buttons ──
+  const scenarios = [
+    { en: "Write a thank-you message for a customer named Hamad who ordered a V60 and chocolate cake", ar: "اكتب رسالة شكر لعميل اسمه حمد طلب V60 وكيك شوكولاتة" },
+    { en: "Give me 3 ways to upsell a customer who just ordered an açaí bowl", ar: "قدم لي ٣ طرق لزيادة البيع لعميل طلب وعاء أكاي" },
+    { en: "How do I drive traffic between 2-4 PM at Copper Cup?", ar: "كيف أجذب الزبائن بين ٢-٤ مساءً في كوبر كاب؟" },
+    { en: "Pitch me the açai subscription model for Copper Cup", ar: "قدم لي نموذج اشتراك الأكاي لكوبر كاب" },
+    { en: "Give me a signature item idea that ties coffee and açai together", ar: "قدم لي فكرة منتج مميز يجمع القهوة والأكاي" }
+  ];
+
+  document.querySelectorAll('.scenario-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.scenario);
+      const text = scenarios[idx][currentLang];
+      if (!text) return;
+
+      document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      inputEl.value = text;
+      handleSend();
+    });
+  });
+
+  // ── Events ──
+  sendBtn.addEventListener('click', handleSend);
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleSend();
+  });
+  inputEl.focus();
+
+  // Initialize UI
+  setLanguage('en');
+</script>
+
+</body>
+</html>
